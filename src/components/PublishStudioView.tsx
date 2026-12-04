@@ -20,6 +20,7 @@ import {
   loadPhoto,
   publishMetaDirect,
   schedulePost,
+  templatePost,
   uploadMedia,
 } from '../services/studioApi';
 import { LoginCard, SignOutButton, useAuthUser } from './AuthGate';
@@ -339,7 +340,12 @@ export const PublishStudioView: React.FC = () => {
   const posterOf = (id: StudioTarget) => posters?.find((p) => p.target === id);
 
   // 📤 «مشاركة» ← كل مواقع التواصل فضغطة (ShareSheet)
-  const sharePoster = (p: Poster, text = headlineOf(data)) => setShareFor({ p, text });
+  // النص الكامل (العنوان، الثمن، المساحة، الهاتف، الهاشتاغ) — ماشي غير العنوان (كان كيمشي «محل تجاري للبيع» بوحدو)
+  const shareTextOf = (target: Target) => {
+    const post = posts.find((x) => x.target === target) ?? posts.find((x) => x.target === 'whatsapp') ?? posts[0];
+    return fullText(post ?? templatePost(data, target, 'ar+fr'));
+  };
+  const sharePoster = (p: Poster, text = shareTextOf(p.target)) => setShareFor({ p, text });
 
   const downloadAll = () =>
     run('download', async () => {
