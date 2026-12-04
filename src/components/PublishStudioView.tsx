@@ -20,7 +20,6 @@ import {
   loadPhoto,
   publishMetaDirect,
   schedulePost,
-  shareImage,
   uploadMedia,
 } from '../services/studioApi';
 import { LoginCard, SignOutButton, useAuthUser } from './AuthGate';
@@ -28,6 +27,7 @@ import { TemplateEditor } from './TemplateEditor';
 import { TemplatePicker } from './TemplatePicker';
 import { AgencyCard, AgencySettingsHost } from './AgencySettingsPanel';
 import { useBackClose } from '../hooks/useBackClose';
+import { ShareSheet } from './ShareSheet';
 
 // « صانع الإعلانات » : une case photos (5 au maximum), une case informations, les plateformes avec
 // le modèle choisi pour chacune, puis un bouton → une affiche par plateforme, à sa taille.
@@ -142,6 +142,7 @@ export const PublishStudioView: React.FC = () => {
   const [posts, setPosts] = useState<StudioPost[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [shareFor, setShareFor] = useState<{ p: Poster; text: string } | null>(null); // 📤 feuille de partage (tous les réseaux)
   const inputRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const photosRef = useRef(photos);
@@ -337,14 +338,8 @@ export const PublishStudioView: React.FC = () => {
   const fileName = (id: Target, ext = 'jpg') => `annonce-${id}-${sizeOf(id).join('x')}.${ext}`;
   const posterOf = (id: StudioTarget) => posters?.find((p) => p.target === id);
 
-  const sharePoster = (p: Poster, text = headlineOf(data)) =>
-    run(`share-${p.target}`, async () => {
-      const how = await shareImage(p.blob, fileName(p.target), text);
-      if (how === 'downloaded') {
-        await navigator.clipboard?.writeText(text).catch(() => {});
-        setToast('تم تحميل الصورة ونسخ النص');
-      }
-    });
+  // 📤 «مشاركة» ← كل مواقع التواصل فضغطة (ShareSheet)
+  const sharePoster = (p: Poster, text = headlineOf(data)) => setShareFor({ p, text });
 
   const downloadAll = () =>
     run('download', async () => {
@@ -824,7 +819,11 @@ export const PublishStudioView: React.FC = () => {
 
       {editor && <TemplateEditor initial={editor.initial} data={data} photos={imgs} onSave={handleSaveTemplate} onClose={() => setEditor(null)} />}
 
-      {toast && <div className="fixed top-6 inset-x-0 mx-auto w-fit max-w-[90vw] bg-[#121212] text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl z-[60]">{toast}</div>}
+      {shareFor && (
+        <ShareSheet blob={shareFor.p.blob} url={shareFor.p.url} name={fileName(shareFor.p.target)} text={shareFor.text} onClose={() => setShareFor(null)} onToast={setToast} />
+      )}
+
+      {toast && <div className="fixed top-6 inset-x-0 mx-auto w-fit max-w-[90vw] bg-[#121212] text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl z-[90]">{toast}</div>}
     </div>
   );
 };
