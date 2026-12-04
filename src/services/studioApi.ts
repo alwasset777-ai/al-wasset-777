@@ -107,7 +107,7 @@ function agencyText(d: PosterData, lang: 'ar' | 'fr', short: boolean): string {
   ].filter(Boolean).join('\n');
 }
 
-function templatePost(d: PosterData, target: StudioTarget, lang: StudioLanguage): StudioPost {
+export function templatePost(d: PosterData, target: StudioTarget, lang: StudioLanguage): StudioPost {
   const spec = !isNetwork(target)
     ? { maxChars: target === 'whatsapp' ? 4000 : 2200, maxHashtags: target === 'whatsapp' ? 0 : 10, title: false }
     : studioSpec(target);
