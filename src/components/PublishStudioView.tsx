@@ -24,6 +24,7 @@ import {
   uploadMedia,
 } from '../services/studioApi';
 import { LoginCard, SignOutButton, useAuthUser } from './AuthGate';
+import { checkManagerKey, getManagerKey, setManagerKey } from '../services/managerKey';
 import { TemplateEditor } from './TemplateEditor';
 import { TemplatePicker } from './TemplatePicker';
 import { AgencyCard, AgencySettingsHost } from './AgencySettingsPanel';
@@ -139,6 +140,9 @@ export const PublishStudioView: React.FC = () => {
   const [editor, setEditor] = useState<{ initial?: CustomTemplate } | null>(null);
   const [posters, setPosters] = useState<Poster[] | null>(null);
   const [when, setWhen] = useState<'now' | 'later'>('now');
+  // 🔑 كلمة سر المدير (MANAGER_KEY ف Vercel) كتكفي للنشر الأوتوماتيكي، بلا Firebase
+  const [hasKey, setHasKey] = useState(() => !!getManagerKey());
+  const [keyIn, setKeyIn] = useState('');
   const [dateTime, setDateTime] = useState('');
   const [posts, setPosts] = useState<StudioPost[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -359,8 +363,19 @@ export const PublishStudioView: React.FC = () => {
   const viaMetricool = !!status?.metricool;
   const metaDirect = (id: StudioTarget) => !viaMetricool && when === 'now' && (id === 'facebook' || id === 'instagram') && !!status?.meta[id];
   const toPublish = posts.filter((p) => isNetwork(p.target) && p.status !== 'programmé' && p.status !== 'publié');
-  const needsLogin = isFirebaseEnabled && user === null;
-  const canPublish = !!user && isFirebaseEnabled && toPublish.length > 0 && (viaMetricool || toPublish.some((p) => metaDirect(p.target)));
+  const authed = (!!user && isFirebaseEnabled) || hasKey;
+  const needsLogin = isFirebaseEnabled && user === null && !hasKey;
+  const canPublish = authed && toPublish.length > 0 && (viaMetricool || toPublish.some((p) => metaDirect(p.target)));
+  const metaOn = !!(status?.meta.facebook || status?.meta.instagram);
+  const unlock = () =>
+    run('key', async () => {
+      const r = await checkManagerKey(keyIn.trim());
+      if (r !== 'ok') throw new Error(r === 'wrong' ? 'كلمة السر غالطة' : r === 'not-configured' ? 'كلمة سر المدير ما مسجلاش ف Vercel (MANAGER_KEY)' : 'ما كاينش الاتصال بالخادم');
+      setManagerKey(keyIn.trim());
+      setHasKey(true);
+      setKeyIn('');
+      setToast('✓ مرحبا — النشر الأوتوماتيكي مفتوح');
+    });
 
   const updatePost = (id: StudioTarget, patch: Partial<StudioPost>) =>
     setPosts((prev) => prev.map((p) => (p.target === id ? { ...p, ...patch } : p)));
@@ -377,18 +392,21 @@ export const PublishStudioView: React.FC = () => {
       if (when === 'later' && !dateTime) throw new Error('اختر التاريخ والساعة');
       const batch = `${Date.now()}`;
       let ok = 0;
-      for (const p of toPublish) {
+      // بلا Metricool: غير فيسبوك وإنستغرام كيتنشرو أوتوماتيكيا، الباقي بزر «شارك»
+      const list = viaMetricool ? toPublish : toPublish.filter((p) => metaDirect(p.target));
+      for (const p of list) {
         const id = p.target as StudioNetwork & Target;
         const poster = posterOf(id);
         updatePost(id, { status: 'envoi', error: undefined });
         try {
           if (!poster) throw new Error('الصورة غير موجودة');
           if (!viaMetricool && !metaDirect(id)) throw new Error('يحتاج ربط Metricool');
-          const imageUrl = await uploadMedia(batch, poster.blob, fileName(id));
           if (!viaMetricool) {
-            await publishMetaDirect(id as 'facebook' | 'instagram', fullText(p), imageUrl);
+            // النشر المباشر: الصورة كتمشي مع الطلب (بلا Firebase)
+            await publishMetaDirect(id as 'facebook' | 'instagram', fullText(p), { blob: poster.blob });
             updatePost(id, { status: 'publié' });
           } else {
+            const imageUrl = await uploadMedia(batch, poster.blob, fileName(id));
             // YouTube n'accepte que la vidéo : l'affiche devient un Short de 8 secondes.
             const size = sizeOf(id);
             const video = id === 'youtube' ? await uploadMedia(batch, await templateVideo(data, imgs, ...size, tplOf(id)), fileName(id, 'mp4')) : undefined;
@@ -408,7 +426,7 @@ export const PublishStudioView: React.FC = () => {
           updatePost(id, { status: 'erreur', error: (e as Error).message });
         }
       }
-      setToast(`تم إرسال ${ok} من ${toPublish.length} منشورات`);
+      setToast(`تم إرسال ${ok} من ${list.length} منشورات`);
     });
 
   // ---------- Affichage ----------
@@ -491,6 +509,22 @@ export const PublishStudioView: React.FC = () => {
               <h2 className="text-lg font-black">النشر</h2>
               {user && <SignOutButton user={user} />}
             </div>
+            {/* حالة الربط مع Meta (فيسبوك + إنستغرام) */}
+            <div className={`text-xs font-bold rounded-xl p-2.5 ${metaOn ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`} id="meta-state">
+              {metaOn
+                ? `✓ النشر الأوتوماتيكي مربوط: فيسبوك «${status?.meta.page || 'الصفحة'}»${status?.meta.instagram ? ` + إنستغرام ${status?.meta.ig ? '@' + status.meta.ig : ''}` : ' (إنستغرام ما مربوطش بالصفحة)'}`
+                : status?.meta.error
+                ? `⚠️ مفتاح Meta ما خدامش: ${status.meta.error}`
+                : '⏳ النشر الأوتوماتيكي ما مفعّلش بعد: خاصو مفتاح Meta واحد (فابور) — الدليل فـ docs/SETUP-AR.md الجزء الثاني'}
+            </div>
+            {!authed && metaOn && status?.managerKey && (
+              <div className="flex gap-2" id="key-box">
+                <input type="password" value={keyIn} onChange={(e) => setKeyIn(e.target.value)} placeholder="🔑 كلمة سر المدير" className={`${input} text-sm`} autoComplete="current-password" />
+                <button onClick={unlock} disabled={!keyIn.trim() || !!busy} className="px-4 rounded-2xl bg-[#121212] text-white font-black text-sm cursor-pointer disabled:opacity-50">
+                  دخول
+                </button>
+              </div>
+            )}
             {needsLogin && (
               <details className="text-sm">
                 <summary className="cursor-pointer font-bold text-[#888]">دخول المدير (النشر التلقائي)</summary>
@@ -527,7 +561,7 @@ export const PublishStudioView: React.FC = () => {
                         <input value={p.title} onChange={(e) => updatePost(p.target, { title: e.target.value })} placeholder="العنوان" className={`${input} text-sm font-bold`} />
                       )}
                       <textarea rows={4} value={fullText(p)} onChange={(e) => updatePost(p.target, { text: e.target.value, hashtags: [] })} className={`${input} text-sm`} />
-                      {(!isNetwork(p.target) || !user) && poster && (
+                      {(!isNetwork(p.target) || !authed || !metaDirect(p.target)) && poster && (
                         <button
                           onClick={() => sharePoster(poster, fullText(p))}
                           disabled={!!busy}
@@ -541,7 +575,7 @@ export const PublishStudioView: React.FC = () => {
                     </div>
                   );
                 })}
-                {!!user && toPublish.length > 0 && (
+                {authed && toPublish.length > 0 && (
                   <>
                     <div className="flex flex-wrap items-center gap-4 text-sm font-bold">
                       <label className="flex items-center gap-2 cursor-pointer">
@@ -559,7 +593,7 @@ export const PublishStudioView: React.FC = () => {
                     )}
                     <button onClick={handlePublish} disabled={!canPublish || !!busy} className="w-full py-4 rounded-2xl bg-green-600 text-white font-black flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
                       {busy === 'publish' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-                      {busy === 'publish' ? 'جاري الإرسال…' : when === 'now' ? `انشر على ${toPublish.length} منصات` : `برمج ${toPublish.length} منشورات`}
+                      {busy === 'publish' ? 'جاري الإرسال…' : when === 'now' ? `انشر على ${viaMetricool ? toPublish.length : toPublish.filter((p) => metaDirect(p.target)).length} منصات` : `برمج ${toPublish.length} منشورات`}
                     </button>
                   </>
                 )}

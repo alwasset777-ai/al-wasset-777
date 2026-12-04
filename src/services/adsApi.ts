@@ -8,11 +8,13 @@ import { managerHeaders } from './managerKey';
 import { renderPoster } from './visualMaker';
 
 const authHeaders = managerHeaders;
+export { blobToBase64 };
 
 export interface ServerStatus {
   ai: boolean;
   auth: boolean;
-  meta: { facebook: boolean; instagram: boolean };
+  managerKey?: boolean;
+  meta: { facebook: boolean; instagram: boolean; page?: string; ig?: string; error?: string };
   metricool: boolean;
 }
 
@@ -21,7 +23,9 @@ export async function fetchServerStatus(): Promise<ServerStatus | null> {
     const res = await fetch('/api/health');
     if (!res.ok) return null;
     const data = await res.json();
-    return { ai: !!data.ai, auth: !!data.auth, meta: { facebook: !!data.meta?.facebook, instagram: !!data.meta?.instagram }, metricool: !!data.metricool };
+    const m = data.meta || {};
+    const str = (v: unknown) => (typeof v === 'string' ? v.slice(0, 160) : undefined);
+    return { ai: !!data.ai, auth: !!data.auth, managerKey: !!data.managerKey, meta: { facebook: !!m.facebook, instagram: !!m.instagram, page: str(m.page), ig: str(m.ig), error: str(m.error) }, metricool: !!data.metricool };
   } catch {
     return null;
   }
@@ -46,9 +50,7 @@ export async function publishToMeta(d: AdDraft, property: Property): Promise<str
     const r = ref(requireStorage(), `ads/${d.id}.jpg`);
     await uploadBytes(r, jpeg, { contentType: 'image/jpeg' });
     imageUrl = await getDownloadURL(r);
-  } else if (d.platform === 'instagram') {
-    throw new Error('Instagram nécessite Firebase pour héberger l’image');
-  }
+  } // sans Firebase : le serveur héberge l'image chez Meta (meta.ts → hostOnPage)
   const res = await fetch('/api/meta/publish', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },

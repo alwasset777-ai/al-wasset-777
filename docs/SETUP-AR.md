@@ -33,22 +33,33 @@
 
 ---
 
-## الجزء الثاني: Meta (النشر التلقائي على فيسبوك وإنستغرام)
+## الجزء الثاني: Meta (النشر الأوتوماتيكي على فيسبوك وإنستغرام — فابور)
 
-الشرط: حساب إنستغرام مهني (Business) مربوط بصفحة فيسبوك (عندك هذا ✅).
+كيكفي **مفتاح واحد** (`META_PAGE_ACCESS_TOKEN`): الخادم كيلقى الصفحة وحساب إنستغرام المربوط بها بوحدو، والصورة كتمشي مباشرة (بلا Firebase).
+⚠️ المفتاح سري: ما تصيفطوش فالمحادثة ولا لحتى واحد — كيتحط غير ف Vercel.
 
-1. ادخل إلى https://developers.facebook.com ← **My Apps** ← **Create App** ← نوع **Business**.
-2. أضف المنتجات: **Facebook Login for Business** و **Instagram Graph API**.
-3. افتح **Graph API Explorer** (من قائمة Tools)، اختر تطبيقك، ثم اطلب الصلاحيات:
-   `pages_show_list`، `pages_read_engagement`، `pages_manage_posts`، `instagram_basic`، `instagram_content_publish`، `business_management`.
-   اضغط **Generate Access Token** ووافق.
-4. حوّل المفتاح إلى مفتاح طويل المدة (**Access Token Debugger** ← Extend Access Token)، ثم في Explorer نفّذ الطلب `me/accounts`.
-   ستجد صفحتك مع `id` الخاص بها و `access_token` (هذا هو **مفتاح الصفحة**).
-5. للحصول على معرّف إنستغرام نفّذ الطلب: `{id-الصفحة}?fields=instagram_business_account`.
-6. ضع في الأسرار (على الخادم فقط):
+**الشرط**: حساب إنستغرام ديال المكتب «احترافي» (Professionnel) ومربوط بصفحة فيسبوك «Al Wasset Immobilier»
+(إنستغرام ← Paramètres ← Type de compte et outils ← Passer à un compte professionnel ← ربط الصفحة).
 
-| الاسم | القيمة |
-|---|---|
+1. حل https://developers.facebook.com/apps ← **Créer une app** ← «Autre» ← نوع **Entreprise** ← سميها «Wasset Publication» ← Créer.
+2. حل **Graph API Explorer**: https://developers.facebook.com/tools/explorer ← فـ«Meta App» اختار «Wasset Publication» ←
+   «User or Page» ← **Get User Access Token** ← شعّل هاد الصلاحيات:
+   `pages_show_list`، `pages_read_engagement`، `pages_manage_posts`، `instagram_basic`، `instagram_content_publish`، `business_management`
+   ← **Generate Access Token** ← اختار الصفحة وحساب إنستغرام ← وافق.
+3. **باش ما يسالاش**: انسخ الرمز ← حل https://developers.facebook.com/tools/debug/accesstoken ← لصقو ← Debug ← تحت **Extend Access Token** ← انسخ الرمز الجديد (60 يوم).
+4. رجع لـ Explorer ← لصق الرمز الجديد فخانة «Access Token» ← فخانة الطلب اكتب `me/accounts` ← **Submit** ←
+   عند «Al Wasset Immobilier» انسخ القيمة ديال `access_token` (**هادا هو مفتاح الصفحة، ما كيساليش**).
+5. حل https://vercel.com ← المشروع **al-wasset-777** ← **Settings** ← **Environment Variables** ← **Add**:
+   - Key: `META_PAGE_ACCESS_TOKEN` — Value: مفتاح الصفحة — Environments: Production + Preview — **Sensitive** ← Save.
+6. فـ Vercel ← **Deployments** ← آخر واحد ← «⋯» ← **Redeploy** (المفاتيح الجديدة كتخدم غير من بعد إعادة النشر).
+7. حل `/studio` ← صاوب إعلان ← فخانة «النشر» كيبان: **✓ النشر الأوتوماتيكي مربوط: فيسبوك «Al Wasset Immobilier» + إنستغرام @…**
+   ← «اكتب نصوص المنشورات» ← 🔑 كلمة سر المدير (`MANAGER_KEY`) ← **انشر**.
+
+> إلا بان «⚠️ مفتاح Meta ما خدامش» ← المفتاح سالا ولا ناقصاه صلاحية: عاود الخطوات 2–6.
+> النشر فـ**المجموعات** ماشي ممكن بهاد الطريقة (Meta وقّفاتو) ← زر «شارك». الحالة (Statut) ديال واتساب غير من التيليفون.
+> `META_PAGE_ID` و`META_IG_USER_ID` ماشي ضروريين (إلا كانو كيتستعملو).
+
+---|---|
 | `META_PAGE_ID` | معرّف الصفحة |
 | `META_PAGE_ACCESS_TOKEN` | مفتاح الصفحة (سري جداً) |
 | `META_IG_USER_ID` | معرّف حساب إنستغرام |
