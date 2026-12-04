@@ -7,7 +7,7 @@ import { isFirebaseEnabled } from '../services/firebase';
 import { DEAL_LABELS, FEATURES, PosterData, PosterDeal, TYPE_LABELS, ensureFonts, headlineOf } from '../services/posterMaker';
 import { BUILTIN_TEMPLATES, CustomTemplate, DEFAULT_TEMPLATE, PosterTemplate, fitsAspect, templateBlob, templateVideo } from '../services/posterTemplates';
 import { deleteTemplate, listTemplates, saveTemplate } from '../services/templateStore';
-import { agency, loadAgency, notifyBureauMade, onAgencyChange } from '../services/agencySettings';
+import { agency, loadAgency, notifyBureauMade, onAgencyChange, shareViaBureau, trustedParent } from '../services/agencySettings';
 import { StudioNetwork, studioSpec } from '../services/studioPlatforms';
 import {
   StudioPhoto,
@@ -253,7 +253,7 @@ export const PublishStudioView: React.FC = () => {
   // Le bureau attend « w777-studio-ready » puis envoie { type: 'w777-prefill', data, photos: Blob[] }.
   useEffect(() => {
     if (window.parent === window) return;
-    const trusted = (o: string) => o === 'https://alwasset777-ai.github.io' || /^http:\/\/localhost(:\d+)?$/.test(o);
+    const trusted = trustedParent;
     const str = (v: unknown, max = 120) => (typeof v === 'string' ? v.slice(0, max) : '');
     const int = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(100000, Math.round(Number(v)))) : 0);
     const onMessage = async (e: MessageEvent) => {
@@ -349,7 +349,10 @@ export const PublishStudioView: React.FC = () => {
     const post = posts.find((x) => x.target === target) ?? posts.find((x) => x.target === 'whatsapp') ?? posts[0];
     return fullText(post ?? templatePost(data, target, 'ar+fr'));
   };
-  const sharePoster = (p: Poster, text = shareTextOf(p.target)) => setShareFor({ p, text });
+  const sharePoster = (p: Poster, text = shareTextOf(p.target)) => {
+    if (shareViaBureau({ blob: p.blob, name: fileName(p.target), text })) return;
+    setShareFor({ p, text });
+  };
 
   const downloadAll = () =>
     run('download', async () => {
