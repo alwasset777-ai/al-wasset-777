@@ -155,7 +155,7 @@ export async function generatePosts(
   let ai: { platform: StudioNetwork; text: string; hashtags: string[]; title: string }[] = [];
   if (networks.length) {
     try {
-      ai = (await post<{ posts: typeof ai }>('/api/studio/posts', { files: photosForAI(photos), info, platforms: networks, language: lang })).posts;
+      ai = (await post<{ posts: typeof ai }>('/api/studio/posts', { files: photosForAI(photos), info, platforms: networks, language: lang })).posts ?? [];
     } catch {
       // IA indisponible : textes prêts ci-dessous.
     }
@@ -190,10 +190,19 @@ export interface SchedulePayload {
 export const schedulePost = (p: SchedulePayload) => post<{ id: string; dateTime: string }>('/api/studio/schedule', p);
 
 // Sans Metricool : publication immédiate et gratuite sur la Page Facebook / Instagram (API Meta, voir meta.ts).
-export async function publishMetaDirect(platform: 'facebook' | 'instagram', caption: string, imageUrl?: string): Promise<string> {
-  const { id } = await post<{ id: string }>('/api/meta/publish', { platform, caption, imageUrl });
+// La photo part directement (base64) : pas besoin de Firebase, Instagram est hébergé chez Meta par le serveur.
+export async function publishMetaDirect(platform: 'facebook' | 'instagram', caption: string, image: { url?: string; blob?: Blob }): Promise<string> {
+  const jpegBase64 = !image.url && image.blob ? await blobB64(image.blob) : undefined;
+  const { id } = await post<{ id: string }>('/api/meta/publish', { platform, caption, imageUrl: image.url, jpegBase64 });
   return id;
 }
+const blobB64 = (b: Blob) =>
+  new Promise<string>((ok, ko) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = () => ko(new Error('lecture image'));
+    r.readAsDataURL(b);
+  });
 
 // WhatsApp n'a pas d'API de publication : partage de l'affiche depuis le téléphone (ou téléchargement).
 export async function shareImage(blob: Blob, name: string, text: string): Promise<'shared' | 'downloaded'> {

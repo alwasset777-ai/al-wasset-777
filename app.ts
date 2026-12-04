@@ -5,7 +5,7 @@ import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import type { Auth } from 'firebase-admin/auth';
-import { metaStatus, publishFacebook, publishInstagram } from './meta.js';
+import { getMetaStatus, publishFacebook, publishInstagram } from './meta.js';
 import { metricoolEnabled, schedulePost, type StudioPostInput } from './metricool.js';
 import { extractMessages, isOwner, sendText, validSignature, verifyChallenge, whatsappEnabled } from './whatsapp.js';
 import { STUDIO_LANGUAGES, STUDIO_NETWORK_IDS, studioSpec, type StudioNetwork } from './src/services/studioPlatforms.js';
@@ -127,7 +127,7 @@ const app = express();
 app.use(express.json({ limit: '12mb', verify: (req, _res, buf) => { (req as express.Request & { rawBody?: Buffer }).rawBody = buf; } }));
 
 app.get('/api/health', async (_req, res) => {
-  res.json({ ok: true, ai: Boolean(ai), auth: Boolean(await getAdminAuth()), managerKey: managerKeyEnabled, whatsapp: whatsappEnabled, meta: metaStatus, metricool: metricoolEnabled });
+  res.json({ ok: true, ai: Boolean(ai), auth: Boolean(await getAdminAuth()), managerKey: managerKeyEnabled, whatsapp: whatsappEnabled, meta: await getMetaStatus(), metricool: metricoolEnabled });
 });
 
 // Vérifie le mot de passe du gérant (écran « دخول المدير » de l'application).
@@ -408,9 +408,7 @@ app.post('/api/meta/publish', async (req, res) => {
     const id =
       platform === 'facebook'
         ? await publishFacebook(caption, { url: imageUrl, jpegBase64 })
-        : imageUrl
-        ? await publishInstagram(caption, imageUrl)
-        : (() => { throw new Error("Instagram exige une image en ligne (Firebase Storage)"); })();
+        : await publishInstagram(caption, { url: imageUrl, jpegBase64 });
     res.json({ id });
   } catch (err) {
     console.error('Erreur publication Meta :', err);
