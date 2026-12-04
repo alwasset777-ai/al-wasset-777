@@ -2,7 +2,7 @@
 // du gérant). Chaque modèle se redessine à la taille de la plateforme :
 // portrait 4:5 (Facebook, Instagram…), story 9:16 (TikTok, YouTube : zones sûres en haut et en bas) et paysage 16:9 (X).
 // Les zones vides (pas de prix, pas de logo, un seul numéro…) disparaissent sans laisser de trou.
-import { agency, agencyPhones, handle } from './agencySettings';
+import { agency, agencyName, agencyPhones, handle } from './agencySettings';
 import type { IconNode } from 'lucide';
 import { BadgeCheck, Bath, BedDouble, Coins, Globe, House, MapPin, Maximize, Phone, ShieldCheck } from 'lucide';
 import { siWhatsapp } from 'simple-icons';
@@ -656,7 +656,7 @@ const agencyLayout = (o: AgencyStyle): Layout => (ctx, d, p, t, f) => {
   ctx.fill();
   ctx.restore();
   const lh = hdrH - f.top - 26;
-  const name = a.name.trim();
+  const name = agencyName();
   const sub = a.slogan.trim() || a.city.trim();
   const textBlock = (tx: number, tw: number) => {
     if (!name) return;
@@ -843,7 +843,7 @@ const agencyLayout = (o: AgencyStyle): Layout => (ctx, d, p, t, f) => {
   }
 
   // --- pied : réseaux sociaux + identifiant, slogan sur bande rouge
-  const slogan = a.slogan.trim() || a.name.trim();
+  const slogan = a.slogan.trim() || agencyName();
   const fy = footY;
   const sr = footH * 0.26;
   socialDots(ctx, 36, fy + footH / 2, sr, o.dark ? red : black, ink, (wide ? colW : W) * 0.42);
@@ -893,7 +893,7 @@ function hexLogo(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numbe
   ctx.stroke();
   ctx.restore();
   if (a.logo) logo(ctx, cx, cy - r * 0.55, r * 1.1, 'center', '#ffffff');
-  else boxText(ctx, a.name, cx - r * 0.7, cy - r * 0.4, r * 1.4, r * 0.8, { color: gold, weight: 800 });
+  else boxText(ctx, agencyName(), cx - r * 0.7, cy - r * 0.4, r * 1.4, r * 0.8, { color: gold, weight: 800 });
 }
 
 const luxe = (o: { light?: boolean } = {}): Layout => (ctx, d, p, t, f) => {
