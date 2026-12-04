@@ -106,6 +106,26 @@ export const ShareSheet: React.FC<{ blob: Blob; url: string; name: string; text:
       },
     );
 
+  // واتساب بلا «الإضافة» ديال الماك: الصورة كتتنسخ + تطبيق واتساب (ولا الموقع) كيتحل ← «لصق» فالمحادثة
+  const waDirect = (n: Net) => {
+    copyImage(blob).then((ok) => {
+      if (!ok) downloadFile(blob, name);
+      setGuide({
+        net: n,
+        ok,
+        steps: ok
+          ? ['تطبيق واتساب تحلّ والنص معمّر — اختار المحادثة ولا المجموعة', `ضغط فخانة الكتابة ودير «لصق» (${paste}) ← الصورة كتبان مع النص`, 'ضغط «إرسال» ✓']
+          : ['الصورة تحمّلات (Téléchargements)', 'فواتساب اختار المحادثة وجرّ الصورة ليها (ولا 📎)', 'ضغط «إرسال» ✓'],
+      });
+    });
+    if (isMac) window.location.href = `whatsapp://send?text=${e(text)}`;
+    else window.open(n.url(text), '_blank', 'noopener');
+  };
+  const toPhone = () => {
+    sysShare();
+    setGuide({ net: { ...SHARE_NETS[0], name: 'التيليفون', mode: 'system' }, ok: true, steps: ['فالقائمة اللي بانت اختار «AirDrop» ← التيليفون ديالك', 'فالتيليفون الصورة كتتحفظ فالصور', 'من التيليفون: «مشاركة» ← واتساب (حتى «الحالة»)، فيسبوك، إنستغرام، تيك توك… كلشي مباشر'] });
+  };
+
   const go = (n: Net) => {
     if (mobile) {
       sysShare();
@@ -120,9 +140,14 @@ export const ShareSheet: React.FC<{ blob: Blob; url: string; name: string; text:
         steps: [
           `فالقائمة اللي بانت اختار «${app}» — الصورة والنص كيمشيو معاه`,
           `إلا ما كانش «${app}» فالقائمة: ضغط «Modifier les extensions…» (ولا «Plus») وشعّل ${app} — مرة وحدة`,
-          n.id === 'whatsapp' ? 'الحالة (Statut) ديال واتساب كتتزاد غير من التيليفون' : `${n.where || ''}`,
+          n.id === 'whatsapp' ? 'ولا ضغط «💬 بلا الإضافة» تحت: الصورة كتتنسخ وواتساب كيتحل' : `${n.where || ''}`,
+          n.id === 'whatsapp' ? 'الحالة (Statut) كتتزاد من التيليفون ← «📱 صيفطو للتيليفون»' : '',
         ].filter(Boolean),
       });
+      return;
+    }
+    if (n.id === 'whatsapp') {
+      waDirect(n);
       return;
     }
     const page = () => window.open(n.url(text), '_blank', 'noopener');
@@ -198,6 +223,11 @@ export const ShareSheet: React.FC<{ blob: Blob; url: string; name: string; text:
                   <ExternalLink className="w-4 h-4" /> حل {guide.net.name}
                 </button>
               )}
+              {guide.net.id === 'whatsapp' && (
+                <button onClick={() => waDirect(guide.net)} className="px-3 py-2 rounded-xl bg-white border font-black text-xs flex items-center gap-1 cursor-pointer" data-act="wa-direct">
+                  💬 بلا الإضافة
+                </button>
+              )}
               {guide.net.mode === 'system' && can && (
                 <button onClick={() => sysShare()} className="px-3 py-2 rounded-xl bg-white border font-black text-xs flex items-center gap-1 cursor-pointer">
                   <Share2 className="w-4 h-4" /> عاود
@@ -205,6 +235,11 @@ export const ShareSheet: React.FC<{ blob: Blob; url: string; name: string; text:
               )}
             </div>
           </div>
+        )}
+        {!mobile && can && (
+          <button onClick={toPhone} className="w-full py-2.5 rounded-2xl border border-dashed border-[#25d366] bg-[#f6fffa] text-[#0f5132] font-black text-[13px] cursor-pointer" data-act="phone">
+            📱 صيفطو للتيليفون (AirDrop) — من تمّ كيمشي مباشرة لأي تطبيق، حتى الستوري
+          </button>
         )}
         <div className="grid grid-cols-3 gap-2">
           <button onClick={() => copyText(text).then((ok) => onToast(ok ? '✓ تنسخ النص' : 'ما قدرتش ننسخ النص'))} className="py-2.5 rounded-2xl bg-[#f4f4f4] font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer" data-act="copy-text">
@@ -223,7 +258,7 @@ export const ShareSheet: React.FC<{ blob: Blob; url: string; name: string; text:
         </div>
         {!mobile && !guide && (
           <p className="text-[11px] text-[#888] leading-relaxed">
-            💡 <bdi dir="ltr">WhatsApp · Telegram</bdi> ← كتمشي الصورة نيشان للتطبيق ديال الحاسوب. المواقع (<bdi dir="ltr">Facebook · Instagram…</bdi>) ← الصورة كتتنسخ/كتتحمّل والخطوات كتبان هنا.
+            💡 <bdi dir="ltr">WhatsApp · Telegram · Mail</bdi> ← كتمشي الصورة نيشان للتطبيق ديال الحاسوب. المواقع (<bdi dir="ltr">Facebook · Instagram…</bdi>) ← الصورة كتتنسخ/كتتحمّل والخطوات كتبان هنا.
           </p>
         )}
       </div>
