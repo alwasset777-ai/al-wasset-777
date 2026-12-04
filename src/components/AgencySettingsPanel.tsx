@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Building2, Check, ImagePlus, Loader2, Pencil, QrCode, Settings, Trash2 } from 'lucide-react';
 import { useBackClose } from '../hooks/useBackClose';
-import { AgencySettings, agency, loadAgency, onAgencyChange, saveAgency, shrinkLogo } from '../services/agencySettings';
+import { AgencySettings, agency, brandName, loadAgency, onAgencyChange, saveAgency, shrinkLogo } from '../services/agencySettings';
 
 // Paramètres de l'application : informations de l'agence qui apparaissent sur toutes les affiches.
 // Ouverts par la roue dentée de l'en-tête (openAgencySettings) ou par la carte « وكالتي ».
@@ -215,7 +215,7 @@ export const AgencyCard: React.FC = () => {
         </span>
       )}
       <span className="flex-1 min-w-0">
-        <span className="block font-black truncate">{a.name || 'وكالتي'}</span>
+        <span className="block font-black truncate">{brandName(a.name) || 'وكالتي'}</span>
         <span className="block text-xs text-[#888] font-semibold truncate" dir="ltr">
           {a.phones.filter((p) => p.trim()).join('  |  ')}
         </span>

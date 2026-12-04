@@ -3,7 +3,7 @@
 // portrait 4:5, carré 1:1, story 9:16 (zones sûres) et paysage (X, LinkedIn, Facebook lien, miniature YouTube).
 // Les blocs vides (pas de prix, pas de logo, pas de numéro…) disparaissent sans laisser de trou.
 import { MapPin, Phone } from 'lucide';
-import { agency, agencyPhones } from './agencySettings';
+import { agency, agencyName, agencyPhones } from './agencySettings';
 import { Img, PosterData, coverInPath, drawIcon } from './posterMaker';
 import {
   Spec,
@@ -645,7 +645,7 @@ const arch = (): Layout => (ctx, d, p, t, f) => {
 
 function brandBlockCenter(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: Theme) {
   const a = agency();
-  const name = a.name.trim();
+  const name = agencyName();
   if (!name) {
     logo(ctx, x + w / 2, y, h, 'center', t.plate);
     return;

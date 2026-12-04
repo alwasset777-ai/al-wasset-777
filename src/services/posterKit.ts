@@ -3,7 +3,7 @@
 import type { IconNode } from 'lucide';
 import { Bath, BedDouble, CircleCheck, Globe, House, MapPin, Maximize, Phone } from 'lucide';
 import { siFacebook, siInstagram, siTiktok, siYoutube } from 'simple-icons';
-import { agency, agencyLogo, agencyPhones, agencyQr, handle, whatsappLink } from './agencySettings';
+import { agency, agencyLogo, agencyName, agencyPhones, agencyQr, handle, whatsappLink } from './agencySettings';
 import {
   AR, DEAL_LABELS, Img, LAT, PosterData, TYPE_LABELS, brandDot, brush, coverInPath, coverRect, drawIcon, featureInfo, fitFont, formatPrice,
   hasArabic, headlineOf, qr, rr,
@@ -284,7 +284,7 @@ export function logo(ctx: CanvasRenderingContext2D, x: number, y: number, h: num
 export function brandBlock(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, plate?: string, align: 'left' | 'right' = 'left') {
   const a = agency();
   const lw = logo(ctx, align === 'left' ? x : x + w, y, h, align, plate);
-  const name = a.name.trim();
+  const name = agencyName();
   if (!name) return;
   const gap = lw ? h * 0.25 : 0;
   const tx = align === 'left' ? x + lw + gap : x;

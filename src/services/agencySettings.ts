@@ -45,6 +45,9 @@ const listeners = new Set<() => void>();
 export const agency = () => current;
 export const agencyLogo = () => logoImg;
 export const agencyQr = () => qrImg;
+// Le logo contient déjà « 777 » → on ne l'écrit jamais à côté du logo (titre, affiches) : « الوسيط 777 » ← « الوسيط ».
+export const brandName = (v: string) => v.replace(/([A-Za-z\u0621-\u064A])777(?!\d)/g, '$1').replace(/(^|\s)[-–]?\s*777(?=\s|$|[،,.–-])/g, ' ').replace(/\s+/g, ' ').replace(/^[\s–-]+|[\s–-]+$/g, '').trim();
+export const agencyName = () => brandName(current.name);
 export const agencyPhones = () => current.phones.map((p) => p.trim()).filter(Boolean);
 export const isAgencyEmpty = (a: AgencySettings = current) => !a.name.trim() && !agencyPhones().length && !a.logo;
 
