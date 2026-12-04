@@ -31,7 +31,8 @@ const svg = (path: string) => (
 );
 
 export const SHARE_NETS: Net[] = [
-  { id: 'whatsapp', name: 'WhatsApp', bg: '#25d366', icon: svg(siWhatsapp.path), mode: 'system', textInUrl: true, url: (t) => `https://web.whatsapp.com/send?text=${e(t)}`, where: 'اختار المحادثة' },
+  // واتساب فالحاسوب ماشي «system»: قائمة الماك غالباً ما فيهاش واتساب ← الصورة كتتنسخ + تطبيق واتساب كيتحل (لصق)
+  { id: 'whatsapp', name: 'WhatsApp', bg: '#25d366', icon: svg(siWhatsapp.path), mode: 'paste', textInUrl: true, url: (t) => `https://web.whatsapp.com/send?text=${e(t)}`, where: 'اختار المحادثة' },
   { id: 'facebook', name: 'Facebook', bg: '#0866ff', icon: svg(siFacebook.path), mode: 'paste', url: () => 'https://www.facebook.com/', where: 'ضغط «Quoi de neuf ?» (ولا «Créer une publication» فالصفحة/المجموعة)' },
   { id: 'instagram', name: 'Instagram', bg: 'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)', icon: svg(siInstagram.path), mode: 'upload', url: () => 'https://www.instagram.com/', where: 'ضغط «➕ Créer» ← «Sélectionner sur l’ordinateur»' },
   { id: 'tiktok', name: 'TikTok', bg: '#111111', icon: svg(siTiktok.path), mode: 'upload', url: () => 'https://www.tiktok.com/tiktokstudio/upload', where: 'ضغط «Sélectionner» ولا جرّ الملف للصفحة' },

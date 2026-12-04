@@ -100,7 +100,20 @@ export function loadAgency(): Promise<void> {
 // Ouvert dans l'application du bureau (iframe) : Safari et d'autres navigateurs effacent ou isolent le stockage
 // des pages intégrées. Le bureau garde donc une copie (et la synchronise) : on la reçoit au démarrage
 // (« w777-agency ») et on lui renvoie chaque enregistrement (« w777-agency-save »).
-const PARENT = 'https://alwasset777-ai.github.io';
+// Le bureau est servi sur deux adresses (GitHub Pages et groupealwasset.vercel.app) : on répond à celle qui nous a ouverts.
+const PARENTS = ['https://alwasset777-ai.github.io', 'https://groupealwasset.vercel.app'];
+export const trustedParent = (o: string) => PARENTS.includes(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
+const parentOrigin = (): string => {
+  try {
+    const a = (location as Location & { ancestorOrigins?: DOMStringList }).ancestorOrigins?.[0];
+    if (a && trustedParent(a)) return a;
+    const r = document.referrer ? new URL(document.referrer).origin : '';
+    if (r && trustedParent(r)) return r;
+  } catch {
+    /* rien */
+  }
+  return PARENTS[0];
+};
 export const inBureau = () => {
   try {
     return window.parent !== window && new URLSearchParams(location.search).get('embed') === 'w777';
@@ -108,10 +121,21 @@ export const inBureau = () => {
     return false;
   }
 };
+// 📤 Dans le bureau : « مشاركة » ouvre le panneau de l'application (même panneau partout, avec « 📱 نشر مباشر من التيليفون »
+// — le QR a besoin du compte du bureau). Hors bureau : false ← notre propre ShareSheet.
+export const shareViaBureau = (o: { blob: Blob; name: string; text: string; title?: string }): boolean => {
+  if (!inBureau()) return false;
+  try {
+    window.parent.postMessage({ type: 'w777-share', blob: o.blob, name: o.name, text: o.text, title: o.title ?? '' }, parentOrigin());
+    return true;
+  } catch {
+    return false;
+  }
+};
 // Le bureau marque l'annonce comme faite pour ce bien (badge « POST ✓ » dans « إعلانات فورية »).
 export const notifyBureauMade = () => {
   try {
-    if (inBureau()) window.parent.postMessage({ type: 'w777-studio-made' }, PARENT);
+    if (inBureau()) window.parent.postMessage({ type: 'w777-studio-made' }, parentOrigin());
   } catch {
     /* hors bureau */
   }
@@ -152,7 +176,7 @@ function writeLocal(): boolean {
 // Copie reçue du bureau : elle prime (c'est la copie durable).
 if (typeof window !== 'undefined' && inBureau()) {
   window.addEventListener('message', async (e: MessageEvent) => {
-    if (e.origin !== PARENT || e.source !== window.parent || e.data?.type !== 'w777-agency') return;
+    if (!trustedParent(e.origin) || e.source !== window.parent || e.data?.type !== 'w777-agency') return;
     const a = clean(e.data.agency);
     if (isAgencyEmpty(a)) return;
     await (ready || loadAgency());
@@ -166,7 +190,7 @@ export async function saveAgency(a: AgencySettings): Promise<boolean> {
   await apply(a);
   if (inBureau()) {
     try {
-      window.parent.postMessage({ type: 'w777-agency-save', agency: current }, PARENT);
+      window.parent.postMessage({ type: 'w777-agency-save', agency: current }, parentOrigin());
     } catch {
       /* ignore */
     }
