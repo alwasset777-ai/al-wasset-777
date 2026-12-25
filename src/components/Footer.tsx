@@ -2,6 +2,11 @@ import React from 'react';
 import { ShieldCheck, Scale, Phone, Mail, MapPin, Globe } from 'lucide-react';
 import { Language } from '../types';
 
+// تطبيق المكتب (منشور على GitHub Pages ومعروض على groupealwasset.vercel.app)
+const APP_URL = 'https://groupealwasset.vercel.app/bureau/';
+const APP_INSTALL = APP_URL + 'install.html';
+const APP_TUTORIAL = APP_URL + 'files/guide/dalil-istiamal-musawwar-majmouat-alwasset.pdf';
+
 interface FooterProps {
   language: Language;
   onNavigate: (tab: string) => void;
@@ -111,6 +116,33 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigate }) => {
             </div>
           </div>
 
+        </div>
+
+        {/* 📲 تطبيق المكتب: الروابط كتشير للتطبيق الحي ← أي تحديث فالتطبيق كيبان هنا بوحدو */}
+        <div id="app-block" className="rounded-2xl bg-[#3a221f] border border-[#5a3631] p-5 flex flex-col md:flex-row md:items-center gap-4">
+          <div className="flex-1 space-y-1">
+            <h4 className="font-extrabold text-white text-sm">
+              {isAr ? '📲 تطبيق مجموعة الوسيط' : isEn ? '📲 Groupe Al Wasset app' : '📲 Application Groupe Al Wasset'}
+            </h4>
+            <p className="text-xs text-[#d1b8b4] leading-relaxed">
+              {isAr
+                ? 'مكتبك العقاري فجيبك: العقارات، الزبناء، المواعيد، الإعلانات والوكيل «منير». التثبيت فابور من المتصفح، بلا متجر.'
+                : isEn
+                ? 'Your real estate office in your pocket. Free install from the browser, no app store needed.'
+                : 'Votre agence immobilière dans la poche. Installation gratuite depuis le navigateur, sans store.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-bold">
+            <a href={APP_INSTALL} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-full bg-[#d71920] text-white hover:bg-[#b5141a] transition-colors">
+              {isAr ? '📲 ثبّت التطبيق' : isEn ? '📲 Install the app' : '📲 Installer l’application'}
+            </a>
+            <a href={APP_URL} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors">
+              {isAr ? '🌐 افتح التطبيق' : isEn ? '🌐 Open the app' : '🌐 Ouvrir l’application'}
+            </a>
+            <a href={APP_TUTORIAL} target="_blank" rel="noopener noreferrer" className="px-4 py-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors">
+              {isAr ? '📘 دليل الاستعمال المصوّر (PDF)' : isEn ? '📘 Illustrated guide (PDF)' : '📘 Guide illustré (PDF)'}
+            </a>
+          </div>
         </div>
 
         <div className="pt-8 border-t border-[#3f2724] flex flex-col sm:flex-row items-center justify-between text-xs text-[#a88d89] gap-4">
